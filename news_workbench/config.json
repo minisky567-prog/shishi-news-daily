@@ -1,0 +1,36 @@
+{
+  "_说明": "唯一真相源(SSOT)：凡是会变的文案/链接/时间，只在此处改。update.py 与定时任务 prompt 都引用本文件，禁止在别处硬编码。",
+  "title": "石狮市委办综合科· 每日新闻速览",
+  "subtitle": "全国 · 福建省 · 泉州市 · 石狮市　四级要闻一屏掌握　｜　供文稿起草参考",
+  "source_note": "新华网、东南网福建频道、东南网泉州频道、闽南网石狮频道（四源定向采集，按重要性与石狮关联度精选）",
+  "schedule": {
+    "morning": "07:00 全量更新",
+    "afternoon": "14:00 增量补充",
+    "footer_text": "每日 7:00 全量更新、14:00 增量补充"
+  },
+  "share": {
+    "canonical_url": "https://minisky567-prog.github.io/shishi-news-daily/",
+    "_警告": "这是唯一的对外链接（GitHub Pages）。由 GitHub Actions 每天定时更新 news_site/index.html，链接固定不变。禁止新建仓库/新域名。"
+  },
+  "source_root": "http://www.news.cn/",
+  "date_anchor": {
+    "_说明": "时间真相源(SSOT)：唯一可信的'数据日期'。留空则取缓存最新新闻日期、再兜底系统时钟。定时任务/人工若知悉真实日期可在此锁定 YYYY-MM-DD。页面徽标与归档 key 一律以抓取到的真实新闻日期为准，禁止用系统时钟冒充'今天'。",
+    "manual": "",
+    "last_data_date": "2026-12-19",
+    "freshness_max_days": 5
+  },
+  "limits": {
+    "national": 5,
+    "fujian": 5,
+    "quanzhou": 5,
+    "shishi": 10,
+    "min_score": {
+      "national": 100,
+      "fujian": 90,
+      "quanzhou": 9,
+      "shishi": 8
+    },
+    "min_total": 12,
+    "_质量规则": "宁缺毋滥：高分硬新闻不足时板块条数可少于上限，禁止用低分软新闻凑数；板块<3条时页面显示诚实空状态说明。"
+  }
+}
