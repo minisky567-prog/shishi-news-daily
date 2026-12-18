@@ -73,9 +73,11 @@ jobs:
 
       - name: 提交页面到仓库（GitHub Pages 自动发布）
         run: |
+          # Pages 当前从 /docs 发布，必须把最新页面同步过去，否则链接会停在旧内容
+          mkdir -p docs && cp news_site/index.html docs/index.html
           git config user.name "news-bot"
           git config user.email "news-bot@users.noreply.github.com"
-          git add news_site/index.html shishi-news-workbench.html news_workbench/archive.json news_workbench/last_data.json news_workbench/publish_state.json news_workbench/config.json
+          git add news_site/index.html docs/index.html shishi-news-workbench.html news_workbench/archive.json news_workbench/last_data.json news_workbench/publish_state.json news_workbench/config.json
           if git diff --cached --quiet; then
             echo "无内容变化，跳过提交"
           else
