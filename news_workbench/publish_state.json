@@ -1,6 +1,6 @@
 {
-  "published_at": "2026-12-19 00:37:01",
-  "data_date": "2026-12-19",
+  "published_at": "2026-12-18 16:55:03",
+  "data_date": "2026-12-18",
   "anchor_src": "news_data",
   "mode": "full",
   "freshness_days": 0,
@@ -8,10 +8,10 @@
     "national": 5,
     "fujian": 5,
     "quanzhou": 4,
-    "shishi": 10
+    "shishi": 7
   },
-  "total": 24,
-  "archive_days": 8,
-  "md5": "97026cda3aaacb470252ac446a1bcbc1",
+  "total": 21,
+  "archive_days": 9,
+  "md5": "b7842374d00d22a2ec5787bdbd4992b7",
   "gate": "passed"
 }
