@@ -69,12 +69,16 @@ jobs:
       - name: 闸门自测
         run: python news_workbench/validate.py --selftest
 
-      - name: 执行抓取更新
+      - name: 执行抓取更新（失败自动重试一次）
         run: |
-          if [ "${{ steps.mode.outputs.mode }}" = "merge" ]; then
-            python news_workbench/update.py --merge
-          else
-            python news_workbench/update.py
+          MODE="${{ steps.mode.outputs.mode }}"
+          run_once() {
+            if [ "$MODE" = "merge" ]; then python news_workbench/update.py --merge; else python news_workbench/update.py; fi
+          }
+          if ! run_once; then
+            echo "::warning::首次抓取失败，30秒后重试一次"
+            sleep 30
+            run_once
           fi
 
       - name: 发布闸门校验
@@ -91,5 +95,6 @@ jobs:
             echo "无内容变化，跳过提交"
           else
             git commit -m "自动更新新闻速览 $(date -u +%Y-%m-%d' '%H:%M' UTC')"
-            git push
+            # push 失败自动重试一次（应对网络抖动）
+            git push || { sleep 20; git push; }
           fi
