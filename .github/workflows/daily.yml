@@ -49,15 +49,22 @@ jobs:
       - name: 判定运行模式
         id: mode
         run: |
-          # 手动触发：用输入；定时触发：按 UTC 小时判定（23=07点全量, 04=12点增量, 10=18点增量）
+          # 手动触发：用输入；定时触发：用 github.event.schedule 精确匹配（不受排队延迟影响）
+          # '0 23 * * *' = 北京07点全量；'0 4 * * *' = 12点增量；'0 10 * * *' = 18点增量
+          SCHED="${{ github.event.schedule }}"
           if [ -n "${{ github.event.inputs.mode }}" ]; then
             M="${{ github.event.inputs.mode }}"
+          elif [ "$SCHED" = "0 23 * * *" ]; then
+            M="full"
+          elif [ -n "$SCHED" ]; then
+            M="merge"
           else
+            # 兜底：按 UTC 小时（23/22=全量，其余=增量）
             H=$(date -u +%H)
             if [ "$H" = "23" ] || [ "$H" = "22" ]; then M="full"; else M="merge"; fi
           fi
           echo "mode=$M" >> "$GITHUB_OUTPUT"
-          echo "判定模式: $M (UTC hour=$(date -u +%H))"
+          echo "判定模式: $M (schedule=$SCHED, UTC hour=$(date -u +%H))"
 
       - name: 闸门自测
         run: python news_workbench/validate.py --selftest
