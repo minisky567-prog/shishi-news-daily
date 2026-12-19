@@ -2,11 +2,13 @@ name: 每日新闻速览自动更新
 
 on:
   schedule:
-    # GitHub Actions cron 用 UTC；北京时间 = UTC+8
-    # 07:00 北京 = 前一天 23:00 UTC（全量）
+    # GitHub Actions cron 用 UTC；北京时间 = UTC+8。一天三次，只收近24小时新闻并叠加。
+    # 07:00 北京 = 前一天 23:00 UTC（全量覆盖）
     - cron: '0 23 * * *'
-    # 14:00 北京 = 06:00 UTC（增量叠加）
-    - cron: '0 6 * * *'
+    # 12:00 北京 = 04:00 UTC（增量叠加，补充上午新发布）
+    - cron: '0 4 * * *'
+    # 18:00 北京 = 10:00 UTC（增量叠加，补充下午新发布）
+    - cron: '0 10 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -47,7 +49,7 @@ jobs:
       - name: 判定运行模式
         id: mode
         run: |
-          # 手动触发：用输入；定时触发：按 UTC 小时判定（23=全量, 06=增量）
+          # 手动触发：用输入；定时触发：按 UTC 小时判定（23=07点全量, 04=12点增量, 10=18点增量）
           if [ -n "${{ github.event.inputs.mode }}" ]; then
             M="${{ github.event.inputs.mode }}"
           else
