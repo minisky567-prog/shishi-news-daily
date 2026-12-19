@@ -256,38 +256,114 @@ def score_title(title, section):
                 s += 60
     return s
 
-# 意义备注规则（全国/福建/泉州）
+# ===== 意义备注：结构化三要素（研判 / 对石狮 / 材料可用）=====
+# 设计原则：领导扫读三行即懂——①这条是什么性质(研判) ②跟石狮什么关系(对石狮)
+# ③写材料能怎么用(材料可用，给出可直接引用的表述/抓手)。匹配标题+摘要，提高命中率。
+# 每条：(关键词, 研判定性, 对石狮的具体关联, 材料可用的表述/场景)
 IMPACT_RULES = [
-    (["意见", "升级行动", "专项行动", "实施方案", "行动方案", "若干措施", "指导意见"], "属上级重要政策部署文件，政策导向明确、工作要求具体。石狮要对标文件要求找准落实切入点，在材料中准确引用政策口径，结合本地产业与民生实际谋划贯彻举措。"),
-    (["习近平", "李强", "中央政治局", "中办", "国办", "国务院"], "体现党中央、国务院最新部署与高层动向，是统一思想、对标对表的重要遵循。建议在此类文稿中准确引用最新表述，结合石狮实际找准贯彻落实的切入点。"),
-    (["党代会", "全会", "学习贯彻", "精神", "理论学习", "宣讲"], "属当前重要政治任务，是材料起草的主线。石狮要深学争优、敢为争先、实干争效，推动精神进机关、进企业、进园区、进基层，转化为攻坚突破的实招实效。"),
-    (["开放", "外贸", "跨境", "进出口", "投洽", "出海", "双向开放"], "释放扩大高水平对外开放、稳外贸稳外资的明确信号。石狮作为外向型经济重镇和跨境电商综试区，要用好\u201c双向开放新高地\u201d定位，稳住鞋服出口基本盘、拓展国际市场。"),
-    (["人工智能", "新质生产力", "科技", "创新联合体", "机器人", "数字化转型", "制造业"], "石狮要推动科技创新与产业创新深度融合，因地制宜发展新质生产力，加快纺织鞋服全产业链转型，拓展\u201c人工智能+\u201d赋能传统产业。"),
-    (["教育", "学校", "学位", "教师", "育人", "高校"], "为石狮落实教育强市、优化学位供给提供政策遵循；可结合鹏山工贸等职教资源做产教融合文章，办好人民满意教育。"),
-    (["文旅", "非遗", "世遗", "景区", "旅游", "簪花", "蟳埔", "海丝"], "泉州文旅与非遗持续升温，石狮要主动融入泉州文旅线路，挖掘侨乡文化、海丝文化等本地资源，借势提升城市影响力。"),
-    (["养老金", "医保", "社保", "民生", "补贴", "就业", "薪酬"], "涉及群众切身利益，石狮要抓好政策落地和宣传解读，优化公共服务，增进民生福祉与群众获得感。"),
-    (["青年", "人才", "返乡", "创业", "大学生"], "石狮正打造青年友好型城市、推进青年返乡入乡试点，可结合此动态做实人才振兴、城乡要素双向流动文章。"),
-    (["物流", "产业园", "项目", "投资", "开工", "建成", "招商"], "石狮重点项目建设提速，要强化服务保障、加快在建项目进度，以有效投资赋能\u201c双向开放新高地\u201d建设。"),
-    (["安全", "安全生产", "渔船", "海洋", "应急", "防汛", "隐患"], "石狮沿海、涉海产业集中，要绷紧安全生产这根弦，落实隐患排查整治和早预警早处置机制，筑牢安全防线。"),
-    (["侨", "乡亲", "侨乡", "台港澳", "对台"], "福建、泉州侨台资源丰厚，石狮旅外侨亲众多，要用好乡情纽带做实侨务文旅和招商引资文章，讲好石狮侨乡故事。"),
-    (["经济", "税收", "金融", "数字人民币", "指数", "报告"], "可作为研判经济运行态势、印证发展成就的重要数据参照，引用时注意核实原文口径与统计区间。"),
+    (["习近平", "李强", "中央政治局", "中办", "国办", "国务院", "总书记"],
+     "最高层最新部署或重要活动，属对标对表、统一思想的第一遵循。",
+     "石狮要把最新表述与\u201c两个前沿\u201d\u201c深学争优、敢为争先、实干争效\u201d要求贯通起来，转化为具体工作抓手。",
+     "讲话开篇、材料导语可直接引用最新原表述；务必核准原文用词与发布时间，不转述、不改写。"),
+    (["意见", "实施方案", "行动方案", "若干措施", "指导意见", "升级行动", "专项行动", "工作方案"],
+     "上级专项政策文件，导向明确、任务具体，属可预期、可跟进的部署类信号。",
+     "石狮应逐条比对文件要求与本地纺织鞋服、外贸、民生实际，找准承接点和可争取的政策红利。",
+     "可作政策依据引用文件全称与核心提法；落实段用\u201c对标对表、细化举措、清单推进、闭环见效\u201d等规范表述。"),
+    (["党代会", "全会", "学习贯彻", "精神", "理论学习", "宣讲", "主题教育"],
+     "当前重要政治任务，是各类材料贯穿始终的主线。",
+     "石狮要推动精神进机关、进企业、进园区、进基层，结合\u201c一张蓝图\u201d\u201c三大领域\u201d转化为攻坚实效。",
+     "作材料主线与政治站位段；用\u201c深学争优、敢为争先、实干争效\u201d\u201c福是建出来的\u201d等本地化表述承接。"),
+    (["外贸", "跨境", "进出口", "出海", "开放", "投洽", "双向开放", "国际市场"],
+     "释放扩大高水平开放、稳外贸稳外资的明确信号。",
+     "石狮是外向型经济重镇、跨境电商综试区，要用好\u201c双向开放新高地\u201d定位，稳住鞋服出口基本盘、拓展新兴市场。",
+     "经济工作、开放类材料可用\u201c稳外贸、拓市场、强通道\u201d\u201c内外贸一体化\u201d等表述，附具体进出口数据更实。"),
+    (["新质生产力", "人工智能", "创新联合体", "机器人", "数字化", "制造业", "科技创新", "技改"],
+     "指向科技创新与产业创新深度融合，是产业升级的核心议题。",
+     "石狮要因地制宜发展新质生产力，加快纺织鞋服全产业链转型，拓展\u201c人工智能+\u201d赋能传统产业场景。",
+     "产业、科技类材料可用\u201c延链补链强链\u201d\u201c数智赋能\u201d\u201c传统产业焕新\u201d等表述，配企业技改案例。"),
+    (["教育", "学校", "学位", "教师", "育人", "高校", "职教", "产教融合"],
+     "涉及教育强市与学位供给，是民生与人才的基础性议题。",
+     "石狮可结合鹏山工贸等职教资源做产教融合文章，服务本地产业用工与技术人才需求。",
+     "教育、人才类材料可用\u201c产教融合、校企协同\u201d\u201c办好人民满意教育\u201d等表述，引用学位、职教数据。"),
+    (["文旅", "非遗", "世遗", "景区", "旅游", "簪花", "蟳埔", "海丝", "侨乡文化"],
+     "文旅与非遗持续升温，是提升城市辨识度的软实力抓手。",
+     "石狮要主动融入泉州文旅线路，挖掘侨乡文化、海丝文化等本地资源，借势提升城市影响力。",
+     "文旅、城市宣传类材料可用\u201c以文塑城、以旅兴城\u201d\u201c世界的泉州·时尚之都\u201d等定位性表述。"),
+    (["养老金", "医保", "社保", "民生", "补贴", "就业", "薪酬", "低保"],
+     "涉及群众切身利益，是普惠性、兜底性的民生议题。",
+     "石狮要抓好政策落地与宣传解读，优化公共服务供给，增进群众获得感。",
+     "民生类材料可用\u201c民生无小事\u201d\u201c兜牢民生底线\u201d\u201c可感可及\u201d等表述，配惠民实事数据。"),
+    (["青年", "人才", "返乡", "创业", "大学生", "就业创业"],
+     "指向青年发展与人材集聚，是城市活力与后劲的关键。",
+     "石狮正打造青年友好型城市、推进青年返乡入乡试点，可做实人才振兴、城乡要素双向流动文章。",
+     "人才、青年工作类材料可用\u201c青年友好型城市\u201d\u201c引才留才、返乡入乡\u201d等表述，附人才政策数据。"),
+    (["物流", "产业园", "项目", "投资", "开工", "建成", "招商", "签约"],
+     "重点项目投资与招商动态，是稳增长、增后劲的直接支撑。",
+     "石狮要强化服务保障、加快在建项目进度，以有效投资赋能\u201c双向开放新高地\u201d建设。",
+     "经济、项目类材料可用\u201c抓项目、促投资、优服务\u201d\u201c项目攻坚提速\u201d等表述，务必核准投资额与进度。"),
+    (["安全生产", "安全", "渔船", "海洋", "应急", "防汛", "隐患", "台风"],
+     "涉及安全底线与突发事件，是须臾不可放松的刚性要求。",
+     "石狮沿海、涉海产业集中，要绷紧安全生产这根弦，落实隐患排查整治与早预警早处置机制。",
+     "安全类材料可用\u201c人民至上、生命至上\u201d\u201c依港管船、依港治船\u201d\u201c早预警早劝阻早处置\u201d等机制表述。"),
+    (["侨", "乡亲", "侨乡", "台港澳", "对台", "侨亲"],
+     "涉及侨台资源与乡情纽带，是招商引资、对外联络的独特优势。",
+     "石狮旅外侨亲众多，要用好乡情纽带做实侨务文旅和招商引资文章，讲好石狮侨乡故事。",
+     "侨务、招商类材料可用\u201c以侨为桥、以情引商\u201d\u201c汇聚优质资源\u201d等表述，配侨资项目案例。"),
+    (["经济", "税收", "金融", "数字人民币", "指数", "报告", "GDP", "增长"],
+     "权威经济数据或运行报告，是研判形势、印证成就的重要参照。",
+     "可作为石狮研判经济运行态势、对标先进找差距的数据支撑。",
+     "经济形势类材料可作数据参照；引用须核实原文口径、统计区间与同比基期，避免错用。"),
 ]
-DEFAULT_IMPACT = "该动态体现上级政策导向或发展动向，建议在材料中关注其政策口径，结合我市实际找准贯彻落实的结合点。"
+DEFAULT_IMPACT = (
+    "该动态属上级政策导向或行业发展趋势，值得关注。",
+    "建议结合石狮产业、外贸、民生实际，研判是否可作为贯彻落实或对标先进的切入点。",
+    "可作材料背景或佐证；引用前请核准原文表述与发布日期。",
+)
 
-# 石狮本地"材料可用点"
+# 石狮本地"材料可用点"：结构化三要素（看点 / 可用素材 / 引用提示）
 MAT_RULES = [
-    (["议政性协商", "专题协商", "时尚之都", "时尚产业链"], "可作市委市政府中心工作与协商民主类文稿重点素材：书记关于\u201c延链补链强链\u201d\u201c当好宣传者、推介者、牵线者\u201d\u201c汇聚优质资源\u201d等表述，及\u201c开放时尚共富的现代化滨海城市\u201d\u201c世界的泉州·时尚之都\u201d等定位，均可直接引用。"),
-    (["常委会", "党代会", "学习贯彻", "理论", "精神", "理论学习中心组"], "可作学习贯彻、政治建设类文稿主线：把握上级精神与\u201c一张蓝图\u201d\u201c两个前沿\u201d\u201c三大领域\u201d要求，牢记\u201c福是建出来的\u201d实干逻辑，深学争优、敢为争先、实干争效。"),
-    (["青年", "返乡", "人才", "创业"], "可作人才振兴、青年工作类素材：乡村人才振兴、城乡要素双向流动、青年友好型城市、盘活存量空间与城市更新等表述可引用。"),
-    (["学校", "教育", "办学", "教师", "科技型", "企业"], "可作教育、科技、人才类素材：产教融合、侨资兴学、科技型中小企业培育、技能人才支撑高质量发展等表述与数据。"),
-    (["安全", "渔船", "海洋", "隐患", "执法", "监管"], "可作安全生产、海洋管理类素材：隐患排查整治、依港管船依港治船、早预警早劝阻早处置等机制表述。"),
-    (["产才", "对接会", "招工", "用工", "就业", "技能"], "可作产业人才、就业服务类素材：产才对接、技能人才培养、稳工稳岗等举措与数据，服务产业发展大局。"),
-    (["产业园", "物流", "项目", "投资", "建设", "工业", "工程", "改扩建"], "可作项目建设、产业发展类素材：重点项目投资额、建设进度、赋能\u201c双向开放新高地\u201d等具体数据增强说服力。"),
-    (["政协", "人大", "会议", "部署"], "可作会议活动、协商民主类素材：会议部署的重点任务、工作要求可作为相关文稿的规范表述。"),
-    (["案例", "入选", "典型", "获评", "荣誉", "名单"], "可作争先创优类素材：入选省级典型案例、荣誉榜单等，体现石狮工作成效与辨识度。"),
-    (["文化", "文旅", "非遗", "浮雕", "世遗"], "可作文化建设、城市记忆类素材：地方文化符号、历史文脉挖掘、城市温度等表述。"),
+    (["议政性协商", "专题协商", "时尚之都", "时尚产业链", "政协委员"],
+     "市委市政府中心工作与协商民主的重要动态。",
+     "书记关于\u201c延链补链强链\u201d\u201c当好宣传者、推介者、牵线者\u201d\u201c汇聚优质资源\u201d等要求，是时尚产业工作的直接指引。",
+     "\u201c开放时尚共富的现代化滨海城市\u201d\u201c世界的泉州·时尚之都\u201d等定位可直接引用。"),
+    (["常委会", "党代会", "学习贯彻", "理论", "精神", "理论学习中心组"],
+     "政治建设与学习贯彻的主线动态。",
+     "把握\u201c一张蓝图\u201d\u201c两个前沿\u201d\u201c三大领域\u201d要求与\u201c福是建出来的\u201d实干逻辑。",
+     "用\u201c深学争优、敢为争先、实干争效\u201d等本地化表述承接上级精神。"),
+    (["青年", "返乡", "人才", "创业", "产才", "用工", "招工"],
+     "人才振兴与就业服务类动态。",
+     "服务青年友好型城市、产才对接与稳工稳岗大局。",
+     "\u201c城乡要素双向流动\u201d\u201c盘活存量空间与城市更新\u201d\u201c技能人才培养\u201d等表述可引用。"),
+    (["学校", "教育", "办学", "教师", "科技型", "企业"],
+     "教育、科技、人才类动态。",
+     "对接产教融合、侨资兴学、科技型中小企业培育。",
+     "\u201c技能人才支撑高质量发展\u201d等表述与相关数据可引用。"),
+    (["安全", "渔船", "海洋", "隐患", "执法", "监管", "防汛"],
+     "安全生产与海洋管理类动态。",
+     "落实隐患排查整治、依港管船依港治船、早预警早处置机制。",
+     "\u201c隐患早发现、早处置\u201d等机制表述可提炼为制度性经验。"),
+    (["产业园", "物流", "项目", "投资", "建设", "工业", "工程", "改扩建"],
+     "项目建设与产业发展类动态。",
+     "以有效投资赋能\u201c双向开放新高地\u201d建设。",
+     "重点项目投资额、建设进度等具体数据可增强材料说服力，须核准原文。"),
+    (["政协", "人大", "会议", "部署"],
+     "会议活动与协商民主类动态。",
+     "会议部署的重点任务、工作要求是相关文稿的规范依据。",
+     "可直接提炼会议确定的任务清单与表述口径。"),
+    (["案例", "入选", "典型", "获评", "荣誉", "名单"],
+     "争先创优类动态，体现工作成效与辨识度。",
+     "可用于总结成效、展示亮点、争先进位类材料。",
+     "注明入选层级（省级/国家级）与发布单位，增强权威性。"),
+    (["文化", "文旅", "非遗", "浮雕", "世遗", "侨乡"],
+     "文化建设与城市记忆类动态。",
+     "挖掘地方文化符号、历史文脉，彰显城市温度。",
+     "\u201c以文化人、以文兴城\u201d等表述可结合本地文化符号引用。"),
 ]
-DEFAULT_MAT = "可作本地工作动态类素材：会议部署、项目进展、典型案例等表述与数据，引用前请核对原文。"
+DEFAULT_MAT = (
+    "本地工作动态，可作素材储备。",
+    "关注会议部署、项目进展、典型案例中与中心工作相关的部分。",
+    "引用具体表述与数据前请核对原文，确保口径准确。",
+)
 
 
 # 常见乱码特征：替换符、mojibake 典型串、连续问号替换
@@ -346,9 +422,20 @@ def wx_url(url):
         return "https://" + url[len("http://"):]
     return url
 
-def fetch(url):
-    """健壮解码：HTTP头/meta 声明优先，apparent_encoding 兜底，乱码自动改用 UTF-8/GB18030 重试"""
-    r = requests.get(url, headers=H, timeout=25, verify=False)
+def fetch(url, _retry=2):
+    """健壮抓取+解码：网络波动自动重试（指数退避），HTTP头/meta 声明优先，乱码自动改编码重试。
+    _retry：剩余重试次数；单次超时12秒，避免海外抓取国内站卡死。"""
+    r = None
+    for attempt in range(_retry + 1):
+        try:
+            r = requests.get(url, headers=H, timeout=12, verify=False)
+            r.raise_for_status()
+            break
+        except Exception as e:
+            if attempt >= _retry:
+                raise
+            import time as _t
+            _t.sleep(1.5 * (attempt + 1))  # 1.5s、3s 退避
     raw = r.content
     # 1) 收集候选编码：HTTP 头 charset → meta charset → apparent_encoding → 常用兜底
     cands = []
@@ -543,21 +630,50 @@ def collect(section, cfg):
     return result
 
 def match_rule(title, rules):
-    for keys, text in rules:
+    """兼容旧调用：返回匹配到的三元组或 None"""
+    for keys, a, b, c in rules:
         if any(k in title for k in keys):
-            return text
+            return (a, b, c)
     return None
+
+def analyze_impact(title, summary, section):
+    """结构化研判：返回 (标签, [(小标题, 正文), ...])。
+    匹配范围=标题+摘要；命中主题规则则用其结构化三要素，否则用兜底三要素。"""
+    key = section != "shishi"
+    rules = IMPACT_RULES if key else MAT_RULES
+    default = DEFAULT_IMPACT if key else DEFAULT_MAT
+    hay = f"{title} {summary or ''}"
+    parts = None
+    for keys, a, b, c in rules:
+        if any(k in hay for k in keys):
+            parts = (a, b, c)
+            break
+    if not parts:
+        parts = default
+    if key:
+        labels = ("研判", "对石狮", "材料可用")
+    else:
+        labels = ("看点", "可用素材", "引用提示")
+    return ("对石狮的意义" if key else "材料可用点"), list(zip(labels, parts))
 
 def build_card(idx, it, section):
     key = section != "shishi"
     tag = '<span class="key-tag">★ 重点关注</span>' if key else '<span class="mat-tag">材料可用点</span>'
     box_cls = "impact" if key else "impact material"
-    box_label = "对石狮的意义" if key else "材料可用点"
-    rules = IMPACT_RULES if key else MAT_RULES
-    default = DEFAULT_IMPACT if key else DEFAULT_MAT
-    note = match_rule(it["title"], rules) or default
+    box_label, rows = analyze_impact(it["title"], it.get("summary", ""), section)
+    rows_html = "".join(
+        f'<div class="impact-row"><span class="irk">{lab}</span><span class="irv">{txt}</span></div>'
+        for lab, txt in rows
+    )
     import html as _html
-    copy_txt = _html.escape(f"{it['title']}\n{it['summary']}\n原文：{wx_url(it['url'])}", quote=True)
+    copy_parts = [it['title']]
+    if it.get('summary'):
+        copy_parts.append(it['summary'])
+    copy_parts.append("【" + box_label + "】")
+    for lab, txt in rows:
+        copy_parts.append(f"{lab}：{txt}")
+    copy_parts.append(f"原文：{wx_url(it['url'])}")
+    copy_txt = _html.escape("\n".join(copy_parts), quote=True)
     card_cls = "card is-key" if key else "card"
     return f'''    <div class="{card_cls}">
       <div class="card-index">{idx:02d}</div>
@@ -568,15 +684,25 @@ def build_card(idx, it, section):
         </div>
         <p class="card-summary">{it['summary']}</p>
         <div class="card-meta"><span class="src">{it.get('src', SOURCES[section]['src'])}</span><span class="dot">·</span><span>{it['date']}</span></div>
-        <div class="{box_cls}"><span class="lb">{box_label}</span><p>{note}</p></div>
-        <div class="card-actions"><button class="copy-btn" data-copy="{copy_txt}" title="复制标题+摘要+原文链接，便于引用">⧉ 复制</button></div>
+        <div class="{box_cls}"><span class="lb">{box_label}</span>{rows_html}</div>
+        <div class="card-actions"><button class="copy-btn" data-copy="{copy_txt}" title="复制标题+摘要+研判+原文链接，便于写材料引用">⧉ 复制要点</button></div>
       </div>
     </div>'''
 
-def render(data, archive):
+def render(data, archive, failed_secs=None, stale_days=0):
     # 徽标日期=数据真实日期（锚点），生成时间=系统时钟，两者明确分开展示
     now = resolve_context(data)[0]
     generated = datetime.now()
+    # 稳定性提示条：源站失败 / 数据陈旧 时显式告知，避免用户把旧闻当今日
+    warn_html = ""
+    warnings = []
+    if failed_secs:
+        warnings.append("本次抓取部分板块未成功（" + "、".join(failed_secs) + "），以下内容可能沿用上次缓存，请核对原文日期。")
+    if stale_days and stale_days >= 2:
+        warnings.append(f"数据日期距运行日已滞后 {stale_days} 天，源站可能停更，请留意时效性。")
+    if warnings:
+        warn_items = "".join(f"<div>{w}</div>" for w in warnings)
+        warn_html = f'<div class="sys-warn"><span class="sw-ico">!</span><div>{warn_items}</div></div>'
     wk = ["星期一","星期二","星期三","星期四","星期五","星期六","星期日"][now.weekday()]
     total = sum(len(v) for v in data.values())
     epaper_cnt = sum(1 for it in data.get("shishi", []) if it.get("src") == "石狮日报数字报")
@@ -586,10 +712,12 @@ def render(data, archive):
     for sec, cfg in SOURCES.items():
         if data.get(sec):
             it = data[sec][0]
+            _, frows = analyze_impact(it["title"], it.get("summary", ""), sec)
+            one_liner = frows[0][1] if frows else ""
             focus_items.append(
                 f'''<a class="tf-item {cfg['cls']}" href="{wx_url(it['url'])}" target="_blank" rel="noopener">
           <span class="tf-badge">{cfg['icon']}</span>
-          <span class="tf-txt"><span>{it['title']}</span><span class="tf-meta">{cfg['name']} · {it['date']}</span></span>
+          <span class="tf-txt"><span>{it['title']}</span><span class="tf-reason">{one_liner}</span><span class="tf-meta">{cfg['name']} · {it['date']}</span></span>
         </a>'''
             )
     focus_html = "\n".join(focus_items)
@@ -629,6 +757,8 @@ def render(data, archive):
 <body>
 
 <div class="progress-bar" id="progressBar"></div>
+
+{warn_html}
 
 <header class="hero">
   <div class="hero-inner">
@@ -675,6 +805,7 @@ def render(data, archive):
         <input id="searchInput" type="text" placeholder="输入关键词筛选…">
       </div>
       <label class="toggle"><input type="checkbox" id="keyToggle">只看重点</label>
+      <button class="btn-brief" id="copyBrief" title="一键生成今日简报文本（含各板块标题与研判），可直接粘贴到材料">⧉ 复制今日简报</button>
       <button class="btn-print" onclick="window.print()">打印</button>
       <span class="counter" id="counter">显示 {total} / {total} 条</span>
     </div>
@@ -729,10 +860,7 @@ def render(data, archive):
 
 <script>
 (function(){{
-  var d=new Date();
-  var wk=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
-  var badge=document.getElementById('todayBadge');
-  if(badge) badge.textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日　'+wk[d.getDay()];
+  // 注意：徽标"数据截至"由服务端数据锚点渲染，前端不得用浏览器时钟覆盖（时钟不可信）
   var input=document.getElementById('searchInput'), toggle=document.getElementById('keyToggle');
   var counter=document.getElementById('counter'), cards=[].slice.call(document.querySelectorAll('.card')), total=cards.length;
   function clearHl(){{
@@ -812,8 +940,37 @@ def render(data, archive):
     e.preventDefault(); e.stopPropagation();
     copyText(b.getAttribute('data-copy')||'').then(function(){{
       var old=b.textContent; b.textContent='✓ 已复制'; b.classList.add('done');
-      showToast('已复制标题、摘要和原文链接');
+      showToast('已复制标题、摘要、研判和原文链接');
       setTimeout(function(){{ b.textContent=old; b.classList.remove('done'); }},1800);
+    }});
+  }});
+
+  // ===== 一键复制今日简报（按板块汇总标题+研判，可直接粘贴到材料）=====
+  var briefBtn=document.getElementById('copyBrief');
+  if(briefBtn) briefBtn.addEventListener('click',function(){{
+    var lines=[];
+    var badge=document.getElementById('todayBadge');
+    lines.push('石狮市委办综合科·每日新闻速览');
+    lines.push(badge?badge.textContent.trim():'');
+    lines.push('————————————————');
+    document.querySelectorAll('main .section').forEach(function(sec){{
+      if(sec.id==='history')return;
+      var ht=sec.querySelector('.sec-title'); if(!ht)return;
+      lines.push('【'+ht.textContent.trim()+'】');
+      sec.querySelectorAll('.card').forEach(function(c){{
+        var t=c.querySelector('.card-title'); if(!t)return;
+        lines.push('· '+t.textContent.trim());
+        c.querySelectorAll('.impact-row').forEach(function(r){{
+          var k=r.querySelector('.irk'), v=r.querySelector('.irv');
+          if(k&&v) lines.push('   '+k.textContent.trim()+'：'+v.textContent.trim());
+        }});
+      }});
+      lines.push('');
+    }});
+    copyText(lines.join('\\n')).then(function(){{
+      var old=briefBtn.textContent; briefBtn.textContent='✓ 已复制简报'; briefBtn.classList.add('done');
+      showToast('今日简报已复制，可直接粘贴到材料');
+      setTimeout(function(){{ briefBtn.textContent=old; briefBtn.classList.remove('done'); }},2000);
     }});
   }});
 
@@ -959,22 +1116,29 @@ def merge_data(existing, fresh):
 def main(mode="full"):
     print(f"开始更新新闻工作台（{'全量覆盖' if mode=='full' else '增量叠加'}模式）...", flush=True)
     data = {}
+    failed_secs = []  # 本次抓取失败的板块，用于页面透明提示（防止旧闻冒充新数据）
     for sec, cfg in SOURCES.items():
         try:
             items = collect(sec, cfg)
             data[sec] = items
             print(f"  {cfg['name']}: {len(items)} 条精选", flush=True)
         except Exception as e:
-            print(f"  {cfg['name']} 抓取失败: {e}，沿用缓存", flush=True)
+            print(f"  ⚠ {cfg['name']} 抓取失败: {e}，将沿用缓存", flush=True)
+            failed_secs.append(cfg["name"])
             data[sec] = []
+    cached_count = 0
     if os.path.exists(CACHE):
         try:
             old = json.load(open(CACHE, encoding="utf-8"))
             for sec in SOURCES:
                 if not data[sec]:
                     data[sec] = old.get(sec, [])
+                    if data[sec]:
+                        cached_count += 1
         except Exception:
             pass
+    if failed_secs:
+        print(f"  ⚠ {len(failed_secs)} 个板块抓取失败" + (f"（{cached_count} 个已用缓存兜底）" if cached_count else "") + "，将在页面标注", flush=True)
     if sum(len(v) for v in data.values()) == 0:
         print("错误：所有来源均无数据，保留原页面。", file=sys.stderr)
         sys.exit(1)
@@ -1002,7 +1166,7 @@ def main(mode="full"):
         data = merge_data(archive[today], data)
     archive[today] = data  # 全量覆盖 / 增量合并后的当天完整数据
     json.dump(archive, open(ARCHIVE, "w", encoding="utf-8"), ensure_ascii=False)
-    html = render(data, archive)
+    html = render(data, archive, failed_secs=failed_secs, stale_days=fresh)
     # ★ 发布闸门：先写临时文件并强制自检，通过后才覆盖正式发布入口，杜绝坏页面上线
     tmp_page = os.path.join(BASE, "news_workbench", ".index.candidate.html")
     open(tmp_page, "w", encoding="utf-8").write(html)
