@@ -29,6 +29,8 @@ ARCHIVE = os.path.join(BASE, "news_workbench", "archive.json")  # 历史档案�
 CONFIG_PATH = os.path.join(BASE, "news_workbench", "config.json")  # 唯一真相源
 CFG = json.load(open(CONFIG_PATH, encoding="utf-8"))  # 标题/链接/时间等一律从此处读，禁止硬编码
 TITLE = CFG["title"]
+# 时效窗口：从config读取，默认1天=数据日期当天+前一天（源站日期只到"日"，24小时以此近似）
+RECENT_DAYS = int(CFG.get("limits", {}).get("recent_days", 1))
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
 
 # ===== 时间真相源（第一性原理：新闻工作台的"今天"=数据日期，不是沙箱系统时钟）=====
@@ -469,9 +471,8 @@ def collect(section, cfg):
         # 石狮日报数字报为本地党报、素材价值高，适度加分让其与闽南网新闻同台竞争
         if src == cfg.get("extra_src"):
             score += 12
-        # 时效：仅"党政主要领导本人"的新闻放宽至7天；其余一律严格3天（防旧闻混入）
-        leader_in_title = any(k in title for k in LEADER_NAMES.get(section, []))
-        days = 7 if leader_in_title else 3
+        # 时效：一律24小时窗口（数据日期当天+前一天），从config.recent_days读取；旧闻一律剔除
+        days = RECENT_DAYS
         if not is_recent(date, days, anchor=anchor):
             continue
         par = a.find_parent(["li", "div", "p"])
@@ -520,9 +521,8 @@ def collect(section, cfg):
                 it["score"] = score_title(it["title"], section)
         # 复核1：按最终标题重算分数后重新过门槛（剔除补全后暴露的务虚/排除稿）
         picked = [it for it in picked if it["score"] >= cfg["min_score"]]
-        # 复核2：正文日期复核时效：剔除实际已过期的新闻（防闽南网URL无日期导致旧闻混入）
-        leader_sec = LEADER_NAMES.get(section, [])
-        picked = [it for it in picked if is_recent(it["date"], 7 if any(k in it["title"] for k in leader_sec) else 3, anchor=anchor)]
+        # 复核2：正文日期复核时效：统一24小时窗口，剔除实际已过期的新闻（防闽南网URL无日期导致旧闻混入）
+        picked = [it for it in picked if is_recent(it["date"], RECENT_DAYS, anchor=anchor)]
     # 排序：分数优先（领导、重要部署、经济数据同属高优先级），同分再按日期新到旧
     picked.sort(key=lambda x: (x["score"], x["date"] != "近期", x["date"]), reverse=True)
     # 领导新闻配额：全国/省/市每板块最多2条，避免领导人活动占满、挤掉重要部署与经济数据
