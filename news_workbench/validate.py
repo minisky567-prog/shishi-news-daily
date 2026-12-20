@@ -79,6 +79,29 @@ def check(path):
                 card_dates.append(f"{int(dm.group(1)):02d}-{int(dm.group(2)):02d}")
         if card_dates and badge_date and badge_date != max(card_dates):
             errs.append(f"徽标日期 {badge_date} ≠ 卡片最新新闻日期 {max(card_dates)}（日期错配）")
+
+    # 8 健康状态条必存在（根治"看起来没更新"：用户须能看到运行时刻/数据日期/滞后）
+    if 'id="healthBar"' not in s:
+        errs.append("缺少健康状态条 #healthBar（无法分辨'未更新'与'源站未发稿'）")
+    else:
+        if "本次更新" not in s or "数据截至" not in s:
+            errs.append("健康状态条缺少'本次更新/数据截至'信息")
+
+    # 9 时效校验：读 publish_state，数据日落后运行日超过阈值即拦截（防停更页面 gate=passed）
+    # 仅当状态文件存在时校验，兼容 selftest/历史页面
+    state_path = os.path.join(BASE, "news_workbench", "publish_state.json")
+    if os.path.exists(state_path):
+        try:
+            st = json.load(open(state_path, encoding="utf-8"))
+            dd, rd = st.get("data_date"), st.get("run_date")
+            if dd and rd:
+                from datetime import datetime as _dt
+                lag = (_dt.strptime(rd, "%Y-%m-%d") - _dt.strptime(dd, "%Y-%m-%d")).days
+                max_lag = int(CFG.get("date_anchor", {}).get("freshness_max_days", 5))
+                if lag > max_lag:
+                    errs.append(f"数据日 {dd} 落后运行日 {rd} 达 {lag} 天，超过阈值 {max_lag}（疑似停更，拒绝发布旧闻页）")
+        except Exception:
+            pass
     return errs
 
 
@@ -90,11 +113,13 @@ def selftest():
     global CFG
     saved = CFG
     CFG = base_cfg
+    good = '<title>测试标题</title><div id="todayBadge">数据截至 2026年12月20日</div><div id="healthBar">本次更新 数据截至</div>'
     cases = [
-        ("标题漂移", "<title>错误标题</title>", "标题与config不一致"),
-        ("乱码符", "<title>测试标题</title>\ufffd", "U+FFFD"),
-        ("http链接", '<title>测试标题</title><a class="card-title" href="http://x.com/a">x</a>', "http 链接"),
-        ("徽标冒充今天", "<title>测试标题</title><div id=\"todayBadge\">2026年12月14日</div>", "数据截至"),
+        ("标题漂移", "<title>错误标题</title><div id=\"healthBar\">x</div>", "标题与config不一致"),
+        ("乱码符", good + "\ufffd", "U+FFFD"),
+        ("http链接", good + '<a class="card-title" href="http://x.com/a">x</a>', "http 链接"),
+        ("徽标冒充今天", '<title>测试标题</title><div id="todayBadge">2026年12月14日</div><div id="healthBar">x</div>', "数据截至"),
+        ("健康条缺失", '<title>测试标题</title><div id="todayBadge">数据截至 2026年12月20日</div>', "健康状态条"),
     ]
     results = []
     try:
@@ -130,6 +155,8 @@ def check_text(s):
     badge = re.search(r'id="todayBadge"[^>]*>(.*?)<', s)
     if not badge or "数据截至" not in badge.group(1):
         errs.append("徽标未标注'数据截至'")
+    if 'id="healthBar"' not in s:
+        errs.append("缺少健康状态条 #healthBar")
     return errs
 
 if __name__ == "__main__":
