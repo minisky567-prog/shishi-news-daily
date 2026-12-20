@@ -244,3 +244,42 @@ mark.hl{background:#ffe58f;color:#7a1512;border-radius:3px;padding:0 2px}
 .hero-status.warn{background:rgba(255,214,110,.16);border-color:rgba(255,214,110,.45)}
 .hero-status.alert{background:rgba(255,120,120,.22);border-color:rgba(255,150,150,.5)}
 @media(max-width:760px){.hero-status{margin:12px 0 0;padding:7px 12px}.hero-status .hs-sep{display:none}}
+
+/* ==================== 专业视觉优化（Vercel Web Interface Guidelines）==================== */
+/* 平滑滚动 + 粘性工具栏不遮挡锚点 */
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-tap-highlight-color:transparent}
+/* 可访问性：焦点可见（替代 outline:none）*/
+:focus-visible{outline:2px solid var(--red2);outline-offset:2px;border-radius:4px}
+.search input:focus-visible,.hist-search input:focus-visible{outline:2px solid var(--red2);outline-offset:1px}
+/* 跳过导航链接：键盘用户可达 */
+.skip-link{position:absolute;left:-9999px;top:0;z-index:999;background:#fff;color:var(--red-deep);padding:10px 16px;font-size:14px;font-weight:700;border-radius:0 0 8px 0;box-shadow:var(--shadow-h)}
+.skip-link:focus{left:0}
+/* 标题排版：防孤行 + 更讲究的行高 */
+.hero h1,.sec-title{text-wrap:balance}
+.card-title{text-wrap:pretty}
+/* 数字统一等宽，统计区更整齐 */
+.stat b,.sec-count,.counter,.hist-month{font-variant-numeric:tabular-nums}
+/* 焦点态：跳转标签获得更明确的悬停/焦点反馈 */
+.jump a:focus-visible{color:#fff;border-color:transparent;background:var(--red2)}
+/* 阅读节奏：板块图标与标题之间更舒展 */
+.sec-head{padding-bottom:12px}
+/* 动效尊重系统减弱偏好 */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+/* 卡片进场：轻微上浮淡入，克制的层次感（reduced-motion 下自动关闭）*/
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.list .card{animation:cardIn .32s ease both}
+.list .card:nth-child(2){animation-delay:.03s}.list .card:nth-child(3){animation-delay:.06s}
+.list .card:nth-child(4){animation-delay:.09s}.list .card:nth-child(n+5){animation-delay:.12s}
+@media print{.list .card{animation:none!important;opacity:1!important;transform:none!important}}
+/* 焦点区标题字号微调，阅读更舒适 */
+.tf-txt>span:first-child{font-size:13.4px;letter-spacing:.1px}
+/* 页脚更透气 */
+footer .fline{line-height:1.9}
+/* 触摸目标：移动端交互元素不小于 40px */
+@media(max-width:760px){
+  .jump a{padding:9px 14px}.btn-print,.btn-brief,.toggle{padding:9px 13px}
+  .float-btn{width:44px;height:44px}
+}
