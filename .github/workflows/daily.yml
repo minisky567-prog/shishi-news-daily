@@ -1,10 +1,17 @@
 name: 每日新闻速览自动更新
 
 on:
+  # 哨兵文件触发：推送 news_workbench/.rebuild-trigger 即立刻全量重建一次（用于紧急修复后立即生效，不等定时）
+  push:
+    branches: [main]
+    paths:
+      - 'news_workbench/.rebuild-trigger'
   schedule:
-    # GitHub Actions cron 用 UTC；北京时间 = UTC+8。一天三次，只收近24小时新闻并叠加。
+    # GitHub Actions cron 用 UTC；北京时间 = UTC+8。
     # 07:00 北京 = 前一天 23:00 UTC（全量覆盖）
     - cron: '0 23 * * *'
+    # 09:00 北京 = 01:00 UTC（★2026-12-20 新增早间补刷：07:00 源站当日稿常未发布，此时源站已发稿，增量补上当日新闻）
+    - cron: '0 1 * * *'
     # 12:00 北京 = 04:00 UTC（增量叠加，补充上午新发布）
     - cron: '0 4 * * *'
     # 18:00 北京 = 10:00 UTC（增量叠加，补充下午新发布）
@@ -41,6 +48,11 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: 注入可信运行时刻（UTC+8，供时效校验与"更新于"展示，根治沙箱时钟跳变）
+        run: |
+          echo "NEWS_RUN_DATE=$(TZ=Asia/Shanghai date +%F)" >> "$GITHUB_ENV"
+          echo "NEWS_RUN_TIME=$(TZ=Asia/Shanghai date +'%Y-%m-%d %H:%M')" >> "$GITHUB_ENV"
+
       - name: 安装依赖
         run: |
           python -m pip install --upgrade pip
@@ -50,7 +62,7 @@ jobs:
         id: mode
         run: |
           # 手动触发：用输入；定时触发：用 github.event.schedule 精确匹配（不受排队延迟影响）
-          # '0 23 * * *' = 北京07点全量；'0 4 * * *' = 12点增量；'0 10 * * *' = 18点增量
+          # '0 23 * * *' = 北京07点全量；其余(01/04/10 UTC)=早间补刷/午间/傍晚增量
           SCHED="${{ github.event.schedule }}"
           if [ -n "${{ github.event.inputs.mode }}" ]; then
             M="${{ github.event.inputs.mode }}"
@@ -59,12 +71,10 @@ jobs:
           elif [ -n "$SCHED" ]; then
             M="merge"
           else
-            # 兜底：按 UTC 小时（23/22=全量，其余=增量）
-            H=$(date -u +%H)
-            if [ "$H" = "23" ] || [ "$H" = "22" ]; then M="full"; else M="merge"; fi
+            M="full"
           fi
           echo "mode=$M" >> "$GITHUB_OUTPUT"
-          echo "判定模式: $M (schedule=$SCHED, UTC hour=$(date -u +%H))"
+          echo "判定模式: $M (schedule=$SCHED, run_date=$NEWS_RUN_DATE, run_time=$NEWS_RUN_TIME)"
 
       - name: 闸门自测
         run: python news_workbench/validate.py --selftest
@@ -94,7 +104,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "无内容变化，跳过提交"
           else
-            git commit -m "自动更新新闻速览 $(date -u +%Y-%m-%d' '%H:%M' UTC')"
+            git commit -m "自动更新新闻速览 $NEWS_RUN_TIME（北京时间）"
             # push 失败自动重试一次（应对网络抖动）
             git push || { sleep 20; git push; }
           fi
