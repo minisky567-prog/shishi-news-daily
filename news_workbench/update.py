@@ -714,27 +714,23 @@ def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_tim
     run_date = run_date or get_run_date()   # 运行日，用于健康状态条
     run_time = run_time or datetime.now().strftime("%Y-%m-%d %H:%M")
     generated = datetime.now()
-    # ★健康状态条（根治"看起来没更新"）：明确展示运行时刻/数据日期/滞后天数，
+    # ★更新状态胶囊（融入页头，替代原先悬浮在顶部的横条）：明确展示更新时刻/数据日期/滞后，
     #   让用户一眼分辨"系统正常但源站当日稿未发" 与 "系统真的停更"。
     stale = int(stale_days or 0)
     if stale == 0:
-        hb_cls, hb_dot, hb_status = "ok", "✓", "当日数据已更新"
-        hb_note = "本次已抓取到运行日当天要闻。"
+        hs_cls, hs_dot, hs_status = "ok", "✓", "当日数据已更新"
     elif stale == 1:
-        hb_cls, hb_dot, hb_status = "warn", "!", "数据截至前一日"
-        hb_note = "源站当日稿多在上午陆续发布，09:00/12:00 增量将自动补齐；以下为最近24小时精选。"
+        hs_cls, hs_dot, hs_status = "warn", "!", "数据截至前一日"
     else:
-        hb_cls, hb_dot, hb_status = "alert", "!!", f"数据滞后 {stale} 天"
-        hb_note = "已连续多日无当日稿，请核查四个新闻源或网络；引用前务必核对原文日期。"
+        hs_cls, hs_dot, hs_status = "alert", "!!", f"数据滞后 {stale} 天"
     health_html = (
-        f'<div class="health-bar {hb_cls}" id="healthBar">'
-        f'<span class="hb-dot">{hb_dot}</span>'
-        f'<span class="hb-status">{hb_status}</span>'
-        f'<span class="hb-sep">·</span>'
-        f'<span class="hb-item">本次更新 <b>{run_time}</b>（北京时间，自动）</span>'
-        f'<span class="hb-sep">·</span>'
-        f'<span class="hb-item">数据截至 <b>{now.year}-{now.month:02d}-{now.day:02d}</b></span>'
-        f'<span class="hb-note">{hb_note}</span>'
+        f'<div class="hero-status {hs_cls}" id="healthBar">'
+        f'<span class="hs-dot">{hs_dot}</span>'
+        f'<span class="hs-status">{hs_status}</span>'
+        f'<span class="hs-sep"></span>'
+        f'<span class="hs-item">本次更新 <b>{run_time}</b></span>'
+        f'<span class="hs-sep"></span>'
+        f'<span class="hs-item">数据截至 <b>{now.year}-{now.month:02d}-{now.day:02d}</b></span>'
         f'</div>'
     )
     # 稳定性提示条：源站失败 时显式告知；滞后≥2天由健康条承担提示，不再重复
@@ -802,8 +798,6 @@ def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_tim
 
 {warn_html}
 
-{health_html}
-
 <header class="hero">
   <div class="hero-inner">
     <div class="hero-top">
@@ -814,13 +808,14 @@ def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_tim
       </div>
       <div class="badge-day" id="todayBadge">数据截至 {now.year}年{now.month}月{now.day}日　{wk}</div>
     </div>
+{health_html}
     <div class="hero-stats">
       <div class="stat"><b>{total}</b><span>条精选要闻</span></div>
       <div class="stat"><b>{total}</b><span>条附解读备注</span></div>
       <div class="stat"><b>{epaper_cnt}</b><span>条石狮日报数字报</span></div>
       <div class="stat"><b>{archive_days}</b><span>天历史存档</span></div>
     </div>
-    <div class="hero-note">精选说明：按"重大部署优先、与石狮产业外贸文旅民生关联度高优先"筛选，已剔除社会琐事、文娱体育及与公务无关内容。石狮板块已接入 <b style="color:#ffe08a">石狮日报数字报</b>（每日更新、含书记讲话与工作部署，与"石狮融媒"同源）及闽南网石狮频道；带 <b style="color:#ffe08a">★ 重点关注</b> 的条目附"对石狮的意义"，石狮本地新闻附"材料可用点"，点击进入原文。</div>
+    <div class="hero-note"><b>精选说明：</b>聚焦重大部署与石狮关切，剔除无关资讯；带 <b>★</b> 的条目附研判，点击标题直达原文。</div>
   </div>
 </header>
 
