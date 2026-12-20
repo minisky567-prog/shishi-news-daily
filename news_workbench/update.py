@@ -33,12 +33,26 @@ TITLE = CFG["title"]
 RECENT_DAYS = int(CFG.get("limits", {}).get("recent_days", 1))
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
 
-# ===== 时间真相源（第一性原理：新闻工作台的"今天"=数据日期，不是沙箱系统时钟）=====
-# 病根：沙箱系统时钟会在会话间跳变（实测 12-03→12-10→12-14），裸用 datetime.now()
-# 导致徽标日期、归档 key、时效判断全部错乱，出现"徽标今天、新闻却停在旧日"。
-# 根治：只认一个锚点——config.date_anchor.manual > 缓存里真实新闻最新日期 > 系统时钟(兜底并标注)。
+# ===== 时间真相源（双锚点，2026-12-20 根治自锁）=====
+# 病根复盘：曾把"抓到的数据日期"当唯一锚点，同时用它做徽标和时效过滤窗口右边界。
+# 于是清晨/周末源站无当日稿 → 数据日期停在昨日 → 过滤窗口锁死昨日 → 页面"看起来没更新"。
+# 更糟：闸门只查结构不查时效，停更也能 gate=passed，形成"技术性成功、用户却没更新"。
+# 根治：拆成两个概念——
+#   数据日(data_date)=真实抓到的最新新闻日期 → 仅用于徽标"数据截至"，保持诚实；
+#   运行日(run_date)=任务可信运行日(GitHub Actions 注入 NEWS_RUN_DATE,UTC+8) → 时效过滤窗口右边界。
+#   窗口右边界取 max(数据日, 运行日)，保证任何时点源站一旦发当日稿都能被纳入，杜绝自锁。
+def get_run_date():
+    """可信运行日：优先 GitHub Actions 注入的 NEWS_RUN_DATE，本地兜底 datetime.now()。"""
+    v = (os.environ.get("NEWS_RUN_DATE") or "").strip()
+    if v:
+        try:
+            return datetime.strptime(v, "%Y-%m-%d")
+        except ValueError:
+            pass
+    return datetime.now()
+
 def resolve_context(data=None):
-    """返回 (anchor:datetime, src:str)。anchor 是全流程唯一'数据日期'基准。"""
+    """返回 (data_date, src)：抓到的真实新闻日期，用于徽标/归档，绝不冒充运行日。"""
     da = CFG.get("date_anchor", {})
     manual = (da.get("manual") or "").strip()
     if manual:
@@ -46,7 +60,6 @@ def resolve_context(data=None):
             return datetime.strptime(manual, "%Y-%m-%d"), "config.manual"
         except ValueError:
             pass
-    # 缓存/本次数据里真实新闻日期（MM-DD）→ 取最大，配锚点年份
     pool = data if data is not None else _load_cache()
     dates = []
     for sec, items in (pool or {}).items():
@@ -55,16 +68,22 @@ def resolve_context(data=None):
             m = re.match(r"(\d{1,2})-(\d{1,2})", d)
             if m:
                 dates.append((int(m.group(1)), int(m.group(2))))
-    sysnow = datetime.now()
+    run_date = get_run_date()
     if dates:
         mo, dy = max(dates)
-        year = sysnow.year
-        # 跨年修正：若算出的日期比系统时钟晚太多，视为去年12月
+        year = run_date.year
         cand = datetime(year, mo, dy)
-        if cand > sysnow + timedelta(days=31):
+        # 跨年修正：数据日期不应晚于运行日太多；若晚>31天视为去年12月
+        if cand > run_date + timedelta(days=31):
             cand = cand.replace(year=year - 1)
         return cand, "news_data"
-    return sysnow, "system_clock"
+    return run_date, "run_date"
+
+def filter_anchor(data=None):
+    """时效过滤窗口右边界 = max(数据日, 运行日)。根治锚点自锁，保证当日稿一旦发布即被纳入。"""
+    data_date, _ = resolve_context(data)
+    run_date = get_run_date()
+    return max(data_date, run_date.replace(hour=0, minute=0, second=0, microsecond=0))
 
 def _load_cache():
     try:
@@ -96,7 +115,7 @@ SOURCES = {
 # 石狮日报数字报入口（按日期生成，自动探测最近出报日；周日通常不出报）
 def epaper_urls(days=4, anchor=None):
     urls = []
-    base = anchor or resolve_context()[0]
+    base = anchor or filter_anchor()
     for i in range(days):
         d = base - timedelta(days=i)
         ds = d.strftime("%Y-%m-%d")
@@ -489,7 +508,7 @@ def is_recent(date_str, days=3, anchor=None):
         return True
     try:
         mo, d = map(int, date_str.split("-"))
-        today = anchor or resolve_context()[0]
+        today = anchor or filter_anchor()
         dt = datetime(today.year, mo, d)
         if dt > today + timedelta(days=1):
             dt = dt.replace(year=today.year - 1)
@@ -500,7 +519,7 @@ def is_recent(date_str, days=3, anchor=None):
 def collect(section, cfg):
     """抓取→评分→精选，返回精简后的新闻列表"""
     from urllib.parse import urljoin
-    anchor, anchor_src = resolve_context()  # 同一次抓取内统一基准，杜绝时钟跳变导致前后不一致
+    anchor = filter_anchor()  # ★根治自锁：过滤窗口取 max(数据日,运行日)，当日稿一旦发布即被纳入
     pat = re.compile(cfg["pattern"])
     epat = re.compile(cfg["extra_pattern"]) if cfg.get("extra_pattern") else None
     cand, seen, titles, norm_titles = [], set(), set(), set()
@@ -689,17 +708,40 @@ def build_card(idx, it, section):
       </div>
     </div>'''
 
-def render(data, archive, failed_secs=None, stale_days=0):
-    # 徽标日期=数据真实日期（锚点），生成时间=系统时钟，两者明确分开展示
-    now = resolve_context(data)[0]
+def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_time=None):
+    # 徽标日期=数据真实日期（诚实）；运行日/运行时刻=任务可信时刻，二者明确分开
+    now = resolve_context(data)[0]          # 数据日，仅用于"数据截至"徽标
+    run_date = run_date or get_run_date()   # 运行日，用于健康状态条
+    run_time = run_time or datetime.now().strftime("%Y-%m-%d %H:%M")
     generated = datetime.now()
-    # 稳定性提示条：源站失败 / 数据陈旧 时显式告知，避免用户把旧闻当今日
+    # ★健康状态条（根治"看起来没更新"）：明确展示运行时刻/数据日期/滞后天数，
+    #   让用户一眼分辨"系统正常但源站当日稿未发" 与 "系统真的停更"。
+    stale = int(stale_days or 0)
+    if stale == 0:
+        hb_cls, hb_dot, hb_status = "ok", "✓", "当日数据已更新"
+        hb_note = "本次已抓取到运行日当天要闻。"
+    elif stale == 1:
+        hb_cls, hb_dot, hb_status = "warn", "!", "数据截至前一日"
+        hb_note = "源站当日稿多在上午陆续发布，09:00/12:00 增量将自动补齐；以下为最近24小时精选。"
+    else:
+        hb_cls, hb_dot, hb_status = "alert", "!!", f"数据滞后 {stale} 天"
+        hb_note = "已连续多日无当日稿，请核查四个新闻源或网络；引用前务必核对原文日期。"
+    health_html = (
+        f'<div class="health-bar {hb_cls}" id="healthBar">'
+        f'<span class="hb-dot">{hb_dot}</span>'
+        f'<span class="hb-status">{hb_status}</span>'
+        f'<span class="hb-sep">·</span>'
+        f'<span class="hb-item">本次更新 <b>{run_time}</b>（北京时间，自动）</span>'
+        f'<span class="hb-sep">·</span>'
+        f'<span class="hb-item">数据截至 <b>{now.year}-{now.month:02d}-{now.day:02d}</b></span>'
+        f'<span class="hb-note">{hb_note}</span>'
+        f'</div>'
+    )
+    # 稳定性提示条：源站失败 时显式告知；滞后≥2天由健康条承担提示，不再重复
     warn_html = ""
     warnings = []
     if failed_secs:
         warnings.append("本次抓取部分板块未成功（" + "、".join(failed_secs) + "），以下内容可能沿用上次缓存，请核对原文日期。")
-    if stale_days and stale_days >= 2:
-        warnings.append(f"数据日期距运行日已滞后 {stale_days} 天，源站可能停更，请留意时效性。")
     if warnings:
         warn_items = "".join(f"<div>{w}</div>" for w in warnings)
         warn_html = f'<div class="sys-warn"><span class="sw-ico">!</span><div>{warn_items}</div></div>'
@@ -759,6 +801,8 @@ def render(data, archive, failed_secs=None, stale_days=0):
 <div class="progress-bar" id="progressBar"></div>
 
 {warn_html}
+
+{health_html}
 
 <header class="hero">
   <div class="hero-inner">
@@ -847,7 +891,7 @@ def render(data, archive, failed_secs=None, stale_days=0):
 <footer>
   <div class="fline">
     <b>数据来源：</b>{CFG['source_note']}<br>
-    <b>数据日期：</b>{now.strftime('%Y-%m-%d')}（以报道实际发布日为准，非运行日）　｜　<b>生成于：</b>{generated.strftime('%Y-%m-%d %H:%M')}（{CFG['schedule']['footer_text']}）　｜　<b>使用提示：</b>点击标题直达原文核对；解读与材料可用点仅供起草参考，引用前请核实原文表述。<br>
+    <b>数据日期：</b>{now.strftime('%Y-%m-%d')}（以报道实际发布日为准，非运行日）　｜　<b>本次更新：</b>{run_time}（北京时间，自动运行）　｜　<b>刷新安排：</b>{CFG['schedule']['footer_text']}　｜　<b>使用提示：</b>点击标题直达原文核对；解读与材料可用点仅供起草参考，引用前请核实原文表述。<br>
     <b>操作：</b>顶部按层级跳转、关键词筛选、勾选"只看重点"快速抓要点；点击板块标题可折叠，卡片悬停可复制标题摘要，右上角"打印"可导出纸质版。
   </div>
 </footer>
@@ -1143,14 +1187,18 @@ def main(mode="full"):
         print("错误：所有来源均无数据，保留原页面。", file=sys.stderr)
         sys.exit(1)
     json.dump(data, open(CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    # ★ 数据日期真相源：用本次真实新闻日期作为锚点，回写 config + 归档 key
-    anchor, anchor_src = resolve_context(data)
+    # ★ 双锚点：数据日(徽标/归档,诚实) 与 运行日(时效基准,可信) 分离
+    anchor, anchor_src = resolve_context(data)          # 数据日：真实抓到的最新新闻日期
+    run_date = get_run_date()                           # 运行日：GitHub Actions 注入(UTC+8) 或本地兜底
+    run_time = (os.environ.get("NEWS_RUN_TIME") or "").strip() or datetime.now().strftime("%Y-%m-%d %H:%M")
     date_str = anchor.strftime("%Y-%m-%d")
+    run_str = run_date.strftime("%Y-%m-%d")
     da = CFG.setdefault("date_anchor", {})
     da["last_data_date"] = date_str
     json.dump(CFG, open(CONFIG_PATH, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
-    fresh = freshness_days(anchor, data)
-    print(f"  数据日期锚点: {date_str}（来源 {anchor_src}）｜距系统时钟 {fresh} 天", flush=True)
+    # 滞后天数 = 运行日 - 数据日（数据日不应晚于运行日；负数按0处理）
+    fresh = max(0, (run_date.date() - anchor.date()).days)
+    print(f"  数据日期: {date_str}（来源 {anchor_src}）｜运行日: {run_str}｜滞后 {fresh} 天", flush=True)
     if fresh > da.get("freshness_max_days", 5):
         print(f"  ⚠ 数据已滞后 {fresh} 天，超过阈值 {da.get('freshness_max_days',5)}，请核查抓取源或锁定 config.date_anchor.manual", file=sys.stderr, flush=True)
     # 写入历史档案（按数据日期索引，非系统时钟）
@@ -1166,7 +1214,8 @@ def main(mode="full"):
         data = merge_data(archive[today], data)
     archive[today] = data  # 全量覆盖 / 增量合并后的当天完整数据
     json.dump(archive, open(ARCHIVE, "w", encoding="utf-8"), ensure_ascii=False)
-    html = render(data, archive, failed_secs=failed_secs, stale_days=fresh)
+    html = render(data, archive, failed_secs=failed_secs, stale_days=fresh,
+                  run_date=run_date, run_time=run_time)
     # ★ 发布闸门：先写临时文件并强制自检，通过后才覆盖正式发布入口，杜绝坏页面上线
     tmp_page = os.path.join(BASE, "news_workbench", ".index.candidate.html")
     open(tmp_page, "w", encoding="utf-8").write(html)
@@ -1185,8 +1234,10 @@ def main(mode="full"):
     # ★ 发布取证：exit 0 ≠ 真正上线。写状态文件 + 读回三方 md5 比对，供 drift 对账。
     import hashlib
     state = {
-        "published_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "published_at": run_time + ":00" if len(run_time) == 16 else datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "data_date": date_str,
+        "run_date": run_str,
+        "run_time": run_time,
         "anchor_src": anchor_src,
         "mode": mode,
         "freshness_days": fresh,
