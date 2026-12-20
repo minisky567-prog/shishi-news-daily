@@ -728,9 +728,7 @@ def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_tim
         f'<span class="hs-dot">{hs_dot}</span>'
         f'<span class="hs-status">{hs_status}</span>'
         f'<span class="hs-sep"></span>'
-        f'<span class="hs-item">本次更新 <b>{run_time}</b></span>'
-        f'<span class="hs-sep"></span>'
-        f'<span class="hs-item">数据截至 <b>{now.year}-{now.month:02d}-{now.day:02d}</b></span>'
+        f'<span class="hs-item">本次更新 <b>{run_time}</b>（北京时间）</span>'
         f'</div>'
     )
     # 稳定性提示条：源站失败 时显式告知；滞后≥2天由健康条承担提示，不再重复
@@ -787,6 +785,8 @@ def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_tim
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7a1512">
+<meta name="description" content="石狮市委办综合科每日新闻速览：全国、福建、泉州、石狮四级要闻一屏掌握，供文稿起草参考。">
 <title>{TITLE}</title>
 <style>
 {css}
@@ -794,6 +794,7 @@ def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_tim
 </head>
 <body>
 
+<a class="skip-link" href="#main">跳转到主要内容</a>
 <div class="progress-bar" id="progressBar"></div>
 
 {warn_html}
@@ -840,18 +841,18 @@ def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_tim
     </div>
     <div class="tool-right">
       <div class="search">
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
-        <input id="searchInput" type="text" placeholder="输入关键词筛选…">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="searchInput" type="text" placeholder="输入关键词筛选…" aria-label="按关键词筛选新闻">
       </div>
       <label class="toggle"><input type="checkbox" id="keyToggle">只看重点</label>
-      <button class="btn-brief" id="copyBrief" title="一键生成今日简报文本（含各板块标题与研判），可直接粘贴到材料">⧉ 复制今日简报</button>
-      <button class="btn-print" onclick="window.print()">打印</button>
+      <button class="btn-brief" id="copyBrief" aria-label="复制今日简报文本" title="一键生成今日简报文本（含各板块标题与研判），可直接粘贴到材料">⧉ 复制今日简报</button>
+      <button class="btn-print" onclick="window.print()" aria-label="打印本页">打印</button>
       <span class="counter" id="counter">显示 {total} / {total} 条</span>
     </div>
   </div>
 </nav>
 
-<main>
+<main id="main">
 {chr(10).join(sections)}
 
 <!-- ============ 历史月历 ============ -->
@@ -870,8 +871,8 @@ def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_tim
         <button class="hist-btn" id="nextMonth">下月 ›</button>
       </div>
       <div class="hist-search">
-        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
-        <input id="histInput" type="text" placeholder="跨天检索标题/摘要，如：跨境电商、常委会…">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+        <input id="histInput" type="text" placeholder="跨天检索标题/摘要，如：跨境电商、常委会…" aria-label="跨天检索历史新闻">
       </div>
     </div>
     <div class="cal-grid" id="calGrid"></div>
@@ -892,10 +893,10 @@ def render(data, archive, failed_secs=None, stale_days=0, run_date=None, run_tim
 </footer>
 
 <div class="float-tools">
-  <button class="float-btn" id="expandAll" title="展开/收起全部摘要"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
-  <button class="float-btn" id="toTop" title="回到顶部"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  <button class="float-btn" id="expandAll" aria-label="展开或收起全部摘要" title="展开/收起全部摘要"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <button class="float-btn" id="toTop" aria-label="回到顶部" title="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 </div>
-<div class="toast" id="toast">已复制到剪贴板</div>
+<div class="toast" id="toast" role="status" aria-live="polite">已复制到剪贴板</div>
 
 <script>
 (function(){{
