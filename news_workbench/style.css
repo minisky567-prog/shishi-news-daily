@@ -233,15 +233,14 @@ mark.hl{background:#ffe58f;color:#7a1512;border-radius:3px;padding:0 2px}
 .sys-warn div>div+div{margin-top:3px}
 @media(max-width:760px){.sys-warn{margin:12px 14px 0;padding:10px 12px}}
 
-/* 健康状态条（2026-12-20 根治"看起来没更新"）：明确显示运行时刻/数据日期/滞后 */
-.health-bar{max-width:1180px;margin:14px auto 0;padding:10px 16px;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.6px;line-height:1.5;border:1px solid;background:#eef8f0;border-color:#b7e0c0;color:#1d6b36}
-.health-bar.warn{background:#fff8e6;border-color:#f0d38a;color:#8a5a00}
-.health-bar.alert{background:#fdeeee;border-color:#f0a9a9;color:#9a2626}
-.health-bar .hb-dot{flex:0 0 22px;height:22px;border-radius:50%;background:#1e8e3e;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:12px}
-.health-bar.warn .hb-dot{background:#e08a1e}
-.health-bar.alert .hb-dot{background:#d93025}
-.health-bar .hb-status{font-weight:800;font-size:13px}
-.health-bar .hb-sep{opacity:.4}
-.health-bar .hb-item b{font-weight:700}
-.health-bar .hb-note{flex-basis:100%;margin-top:2px;opacity:.9;font-size:12px}
-@media(max-width:760px){.health-bar{margin:12px 14px 0;padding:10px 12px}.health-bar .hb-sep{display:none}.health-bar .hb-item{flex-basis:100%}}
+/* 更新状态胶囊（融入页头）：一眼分辨"已更新/源站未发稿/滞后"，玻璃拟态贴合红色页头 */
+.hero-status{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-size:12px;line-height:1.4;color:rgba(255,255,255,.95);letter-spacing:.2px}
+.hero-status .hs-dot{flex:0 0 17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#7a1416;background:#8ee6a8}
+.hero-status.warn .hs-dot{background:#ffd66e;color:#6b4a00}
+.hero-status.alert .hs-dot{background:#ff9d9d;color:#6b1414}
+.hero-status .hs-status{font-weight:700}
+.hero-status .hs-sep{width:1px;height:12px;background:rgba(255,255,255,.35);margin:0 2px}
+.hero-status .hs-item b{font-weight:700;color:#fff}
+.hero-status.warn{background:rgba(255,214,110,.16);border-color:rgba(255,214,110,.45)}
+.hero-status.alert{background:rgba(255,120,120,.22);border-color:rgba(255,150,150,.5)}
+@media(max-width:760px){.hero-status{margin:12px 0 0;padding:7px 12px}.hero-status .hs-sep{display:none}}
