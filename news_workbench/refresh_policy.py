@@ -13,7 +13,7 @@ import json
 import html
 import hashlib
 import collections
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 try:
     import urllib3
@@ -90,7 +90,7 @@ def main():
         print("未找到 policy_anchors.json，跳过")
         return 0
     data = json.load(open(PATH, encoding="utf-8"))
-    today = datetime.now().strftime("%Y-%m-%d")
+    today = (datetime.now(timezone.utc) + timedelta(hours=8)).strftime("%Y-%m-%d")  # 北京时间
     changed, ok, texts = [], 0, {}
     for src in data.get("sources", []):
         url = src.get("file_url") or src.get("url")
