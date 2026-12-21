@@ -10,10 +10,10 @@
     "national": 1,
     "fujian": 3,
     "quanzhou": 2,
-    "shishi": 10
+    "shishi": 1
   },
-  "total": 16,
+  "total": 7,
   "archive_days": 10,
-  "md5": "f27f610c6d8ce28f2a476292cf794927",
+  "md5": "53a6176a20a97b68f15d8db2c4c9e9ab",
   "gate": "passed"
 }
