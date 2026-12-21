@@ -450,11 +450,19 @@ def fetch(url, _retry=2):
             r = requests.get(url, headers=H, timeout=12, verify=False)
             r.raise_for_status()
             break
+        except requests.exceptions.HTTPError as e:
+            # 4xx（尤其404：数字报某期不存在）是确定性结果，重试无意义且拖垮整板块——直接放弃
+            if e.response is not None and 400 <= e.response.status_code < 500:
+                raise
+            if attempt >= _retry:
+                raise
+            import time as _t
+            _t.sleep(1.5 * (attempt + 1))
         except Exception as e:
             if attempt >= _retry:
                 raise
             import time as _t
-            _t.sleep(1.5 * (attempt + 1))  # 1.5s、3s 退避
+            _t.sleep(1.5 * (attempt + 1))  # 1.5s、3s 退避（仅网络波动/5xx）
     raw = r.content
     # 1) 收集候选编码：HTTP 头 charset → meta charset → apparent_encoding → 常用兜底
     cands = []
@@ -1175,10 +1183,14 @@ def main(mode="full"):
                     data[sec] = old.get(sec, [])
                     if data[sec]:
                         cached_count += 1
+                        # 抓取为0、沿用缓存的板块也纳入提示（云端海外网络访问国内站常整板块超时）
+                        label = SOURCES[sec]["name"]
+                        if label not in failed_secs:
+                            failed_secs.append(label)
         except Exception:
             pass
     if failed_secs:
-        print(f"  ⚠ {len(failed_secs)} 个板块抓取失败" + (f"（{cached_count} 个已用缓存兜底）" if cached_count else "") + "，将在页面标注", flush=True)
+        print(f"  ⚠ {len(failed_secs)} 个板块抓取失败/沿用缓存" + (f"（{cached_count} 个已用缓存兜底）" if cached_count else "") + "，将在页面标注", flush=True)
     if sum(len(v) for v in data.values()) == 0:
         print("错误：所有来源均无数据，保留原页面。", file=sys.stderr)
         sys.exit(1)
@@ -1205,8 +1217,9 @@ def main(mode="full"):
             archive = json.load(open(ARCHIVE, encoding="utf-8"))
         except Exception:
             archive = {}
-    if mode == "merge" and today in archive:
-        # 傍晚增量：与早上档案合并去重，只叠加新出现的新闻
+    if today in archive and (mode == "merge" or fresh >= 1):
+        # 增量模式：叠加当天新稿；全量模式但数据日滞后(清晨没抓到当日稿，用的是昨日缓存)：
+        # 与已有档案合并保留，避免清晨低质抓取覆盖掉昨天白天已积累的当日稿（2026-12-21 根治）
         data = merge_data(archive[today], data)
     archive[today] = data  # 全量覆盖 / 增量合并后的当天完整数据
     json.dump(archive, open(ARCHIVE, "w", encoding="utf-8"), ensure_ascii=False)
