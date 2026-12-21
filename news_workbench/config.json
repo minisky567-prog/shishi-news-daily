@@ -7,7 +7,7 @@
     "morning": "07:00 全量更新（近24小时）",
     "noon": "12:00 增量叠加",
     "evening": "18:00 增量叠加",
-    "footer_text": "每日 07:00 全量、12:00/18:00 增量叠加（只显示近24小时新闻）"
+    "footer_text": "每日 07:08 全量、09:12/11:16/13:20/16:24/18:28 增量叠加（北京时间，只显示近24小时新闻）"
   },
   "share": {
     "canonical_url": "https://minisky567-prog.github.io/shishi-news-daily/",

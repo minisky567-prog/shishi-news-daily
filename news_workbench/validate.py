@@ -150,6 +150,49 @@ def selftest():
     return results, bad
 
 
+def selftest_notes():
+    """材料可用点回归测试：主题必须与分析一致，禁止跨主题串味。
+    病根：生态蓝图稿摘要含"重大工程"→命中项目规则→输出"以有效投资赋能双向开放新高地"。
+    任何一条错配都必须让闸门失败，杜绝领导看到张冠李戴的参考意见。"""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import update as U
+    cases = [
+        # (标题, 摘要, 期望主题ID, 禁止出现的错位话术)
+        ("石狮“十五五”生态蓝图出炉",
+         "《规划》要求，健全协调联动机制，抓实规划组织实施；严格落实生态环境保护责任制，"
+         "分解落实规划确定的目标、任务、措施和重大工程；加大生态保护和修复的投入力度，"
+         "引导社会资本投向绿色转型领域；弘扬生态文明。",
+         "ecology", ["双向开放", "有效投资", "稳外贸", "跨境", "鞋服出口"]),
+        ("到2030年，美丽石狮基本建成石狮“十五五”生态蓝图出炉",
+         "石狮市政府印发《石狮市“十五五”生态环境保护规划》，明确生态环境保护工作的"
+         "总体要求、目标指标、重点任务和重大工程。",
+         "ecology", ["双向开放", "有效投资", "稳外贸"]),
+        ("市井十洲城人行步道项目（一期）完工开放待通知",
+         "配套人行步道项目已建成，待步道正式开放后市民可沉浸式感受江风与烟火气。",
+         "urban_build", ["双向开放", "外贸", "稳外贸", "跨境电商"]),
+        ("石狮某产业园重大项目开工建设 完成投资超亿元",
+         "重点项目集中开工，强化要素保障，推动签约落地、建成投产。",
+         "project_invest", ["双向开放", "美丽石狮", "绿水青山"]),
+        ("石狮鞋服出口增长 跨境电商拓展国际市场",
+         "稳外贸政策落地，内外贸一体化加快推进。",
+         "trade_open", ["生态蓝图", "美丽石狮", "生态文明"]),
+        ("石狮市人民法院创新运用工作法 推动司法服务嵌入基层治理",
+         "以法治赋能基层治理，服务产业链发展。",
+         "governance", ["双向开放", "有效投资"]),
+    ]
+    results = []
+    for title, summary, expect_id, forbidden in cases:
+        topic = U.classify_topic(title, summary)
+        got_id = topic[0] if topic else "general"
+        label, rows, tid = U.classify_note(title, summary, "shishi")
+        text = "".join(v for _, v in rows)
+        leaked = [w for w in forbidden if w in text]
+        ok = (got_id == expect_id == tid) and not leaked
+        detail = "" if ok else f"（判为{got_id}，应{expect_id}" + (f"，串味词{leaked}" if leaked else "") + "）"
+        results.append((f"主题[{expect_id}]", ok, detail))
+    return results
+
+
 def check_text(s):
     """对字符串执行与 check 相同的纯文本校验（自测用，不读文件）。"""
     errs = []
@@ -187,10 +230,14 @@ if __name__ == "__main__":
         results, bad = selftest()
         for n, ok in results:
             print(f"  闸门自测 [{'OK' if ok else '失效'}] {n}")
+        notes = selftest_notes()
+        for n, ok, detail in notes:
+            print(f"  材料可用点自测 [{'OK' if ok else '串味'}] {n}{detail}")
+        bad += [n + detail for n, ok, detail in notes if not ok]
         if bad:
             print("闸门自测失败：以下检查项已失灵 → " + ", ".join(bad), file=sys.stderr)
             sys.exit(1)
-        print("闸门自测通过：所有检查项均能正确拦截坏样本")
+        print("闸门自测通过：所有检查项均能正确拦截坏样本，材料可用点主题无串味")
         sys.exit(0)
     target = sys.argv[1] if len(sys.argv) > 1 else os.path.join(BASE, "news_site", "index.html")
     errs = check(target)
