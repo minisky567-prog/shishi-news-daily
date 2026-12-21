@@ -62,7 +62,7 @@ jobs:
       - name: 安装依赖
         run: |
           python -m pip install --upgrade pip
-          pip install requests beautifulsoup4 opencc-python-reimplemented
+          pip install requests beautifulsoup4 opencc-python-reimplemented pypdf jieba
 
       - name: 判定运行模式
         id: mode
@@ -81,6 +81,9 @@ jobs:
           fi
           echo "mode=$M" >> "$GITHUB_OUTPUT"
           echo "判定模式: $M (schedule=$SCHED, run_date=$NEWS_RUN_DATE, run_time=$NEWS_RUN_TIME)"
+
+      - name: 刷新政策锚点（党代会报告/十五五规划/政府工作报告热词，失败保留上次结果）
+        run: python news_workbench/refresh_policy.py || true
 
       - name: 闸门自测
         run: python news_workbench/validate.py --selftest
@@ -106,7 +109,7 @@ jobs:
           mkdir -p docs && cp news_site/index.html docs/index.html
           git config user.name "news-bot"
           git config user.email "news-bot@users.noreply.github.com"
-          git add news_site/index.html docs/index.html shishi-news-workbench.html news_workbench/archive.json news_workbench/last_data.json news_workbench/publish_state.json news_workbench/config.json
+          git add news_site/index.html docs/index.html shishi-news-workbench.html news_workbench/archive.json news_workbench/last_data.json news_workbench/publish_state.json news_workbench/config.json news_workbench/policy_anchors.json
           if git diff --cached --quiet; then
             echo "无内容变化，跳过提交"
           else

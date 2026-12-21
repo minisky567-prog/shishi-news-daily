@@ -179,6 +179,13 @@ def selftest_notes():
         ("石狮市人民法院创新运用工作法 推动司法服务嵌入基层治理",
          "以法治赋能基层治理，服务产业链发展。",
          "governance", ["双向开放", "有效投资"]),
+        # 2026-12-22 新增：国际时政不再落“万能兜底”，学院活动不再写成“重要政治任务”
+        ("外交部谈日本决定大幅提升防卫费：国际社会应高度警惕",
+         "外交部发言人表示，日本防卫费已经连续14年增长，日本政府修订安保三文件。",
+         "intl_security", ["该动态属上级政策导向", "双向开放"]),
+        ("“学全会精神，担青春使命” 福建技术师范学院举行2026年“我与书记面对面”活动",
+         "12月19日，福建技术师范学院举行2026年“我与书记面对面”活动。",
+         "party_spirit", ["当前重要政治任务"]),
     ]
     results = []
     for title, summary, expect_id, forbidden in cases:
@@ -190,6 +197,11 @@ def selftest_notes():
         ok = (got_id == expect_id == tid) and not leaked
         detail = "" if ok else f"（判为{got_id}，应{expect_id}" + (f"，串味词{leaked}" if leaked else "") + "）"
         results.append((f"主题[{expect_id}]", ok, detail))
+    # 选稿与标注回归：活动稿不标“重点关注”；政策锚点词提升选稿得分
+    act = "“学全会精神，担青春使命” 福建技术师范学院举行2026年“我与书记面对面”活动"
+    results.append(("活动稿不标重点关注", U.is_key_item(act, "", "fujian") is False, ""))
+    ok_score = U.score_title("石狮深化双向开放 拓展跨境电商", "shishi") > U.score_title("石狮举办商会联谊活动", "shishi")
+    results.append(("政策锚点提升选稿得分", ok_score, ""))
     return results
 
 
