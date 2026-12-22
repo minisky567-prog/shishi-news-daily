@@ -9,6 +9,29 @@ import sys, os, re, json, subprocess
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CFG = json.load(open(os.path.join(BASE, "news_workbench", "config.json"), encoding="utf-8"))
 
+# 2026-12-22 根治"议题串味"：防灾救灾、涉港澳、外事、国际安全等议题，
+# 研判中不得出现与其无关的城市定位口号（如"开放时尚共富""五个新高地"）。
+# 这是对"救灾稿被配开放口号"事故的机械化防线：文案跑偏即拒绝上线。
+VOICE_RESTRICTED = {"emergency", "hk_macao", "diplomacy", "intl_security", "safety", "top_leader"}
+VOICE_FORBIDDEN = ["开放时尚共富", "贸工联动", "五个新高地", "5510", "城市机会清单", "时尚之都"]
+
+
+def check_voices(s):
+    """按 data-topic 切块校验：受限议题的研判块内不得出现不相关城市口号。"""
+    errs = []
+    parts = re.split(r'data-topic="([a-z_]+)"', s)
+    for i in range(1, len(parts) - 1, 2):
+        tid, seg = parts[i], parts[i + 1][:2000]
+        cut = seg.find("card-actions")
+        if cut > 0:
+            seg = seg[:cut]
+        if tid in VOICE_RESTRICTED:
+            hit = [w for w in VOICE_FORBIDDEN if w in seg]
+            if hit:
+                errs.append(f"研判串味：主题 {tid} 出现无关口号 {hit}")
+    return errs
+
+
 def check(path):
     errs = []
     if not os.path.exists(path):
@@ -113,6 +136,9 @@ def check(path):
                     errs.append(f"数据日 {dd} 落后运行日 {rd} 达 {lag} 天，超过阈值 {max_lag}（疑似停更，拒绝发布旧闻页）")
         except Exception:
             pass
+
+    # 10 议题—口号一致性（防研判串味）
+    errs.extend(check_voices(s))
     return errs
 
 
@@ -133,6 +159,9 @@ def selftest():
         ("徽标冒充今天", '<title>测试标题</title><div id="todayBadge">2026年12月14日</div><div id="healthBar">x</div>', "数据截至"),
         ("健康条缺失", '<title>测试标题</title><div id="todayBadge">数据截至 2026年12月20日</div>', "健康状态条"),
         ("缓存页1条应拦截", good + '<a class="card-title" href="https://x.com/a">x</a>', "低于下限 2"),
+        ("研判串味应拦截", '<title>测试标题</title><div id="todayBadge">数据截至 2026年12月20日</div>' + fresh
+         + '<a class="card-title" href="https://x.com/a">x</a>'
+         + '<div class="impact" data-topic="emergency">石狮要融入“开放时尚共富”建设</div>', "研判串味"),
     ]
     results = []
     try:
@@ -186,6 +215,22 @@ def selftest_notes():
         ("“学全会精神，担青春使命” 福建技术师范学院举行2026年“我与书记面对面”活动",
          "12月19日，福建技术师范学院举行2026年“我与书记面对面”活动。",
          "party_spirit", ["当前重要政治任务"]),
+        # 2026-12-22 新增：防灾救灾/涉港澳/外事必须按议题出文案，不得套用本地产业口号
+        ("中共中央政治局常务委员会召开会议研究部署甘肃会宁抗震救灾工作中共中央总书记习近平主持会议",
+         "中共中央政治局常务委员会12月22日召开会议，研究部署甘肃会宁抗震救灾工作。中共中央总书记习近平主持会议并发表重要讲话。",
+         "emergency", ["开放时尚共富", "贸工联动", "五个新高地", "稳外贸", "跨境电商", "时尚之都"]),
+        ("习近平对防汛救灾工作作出重要指示",
+         "习近平对防汛救灾工作作出重要指示，要求全力抢险救援，妥善安置受灾群众。",
+         "emergency", ["开放时尚共富", "五个新高地", "稳外贸"]),
+        ("习近平听取李家超述职报告",
+         "国家主席习近平听取香港特别行政区行政长官李家超述职报告。",
+         "hk_macao", ["开放时尚共富", "五个新高地", "稳外贸"]),
+        ("赵龙会见塔吉克斯坦外交部长穆赫里丁一行",
+         "赵龙在福州会见塔吉克斯坦外交部长穆赫里丁一行。",
+         "diplomacy", ["稳外贸", "开放时尚共富", "五个新高地"]),
+        ("省政协党组会议召开",
+         "省政协党组会议召开，传达学习贯彻有关会议精神，研究部署下阶段工作。",
+         "democracy", ["枫桥经验", "信访工作法治化", "开放时尚共富"]),
     ]
     results = []
     for title, summary, expect_id, forbidden in cases:
@@ -235,6 +280,7 @@ def check_text(s):
         errs.append("徽标未标注'数据截至'")
     if 'id="healthBar"' not in s:
         errs.append("缺少健康状态条 #healthBar")
+    errs.extend(check_voices(s))
     return errs
 
 if __name__ == "__main__":
