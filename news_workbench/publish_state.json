@@ -1,19 +1,19 @@
 {
-  "published_at": "2026-12-24 13:59:00",
+  "published_at": "2026-12-24 17:14:00",
   "data_date": "2026-12-24",
   "run_date": "2026-12-24",
-  "run_time": "2026-12-24 13:59",
+  "run_time": "2026-12-24 17:14",
   "anchor_src": "news_data",
   "mode": "merge",
   "freshness_days": 0,
   "counts": {
-    "national": 6,
+    "national": 7,
     "fujian": 5,
     "quanzhou": 3,
     "shishi": 5
   },
-  "total": 19,
+  "total": 20,
   "archive_days": 13,
-  "md5": "77edea691fb533577b90c7f161987dcf",
+  "md5": "2bb7a8f4faf453ca2c0f8bc2e7458578",
   "gate": "passed"
 }
