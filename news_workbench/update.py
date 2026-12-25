@@ -272,6 +272,9 @@ def low_value_reason(title, section):
             return "基层点位个案业绩"
     if any(k in t for k in SOCIAL_INCIDENT):
         return "社会救助类小警情"
+    # 名单公示/记功奖励公示：未落地且非石狮主体，对领导参考有限
+    if any(k in t for k in ["拟获", "记功奖励", "名单公示", "人选公示", "公示中"]) and "石狮" not in t:
+        return "名单公示类动态"
     # 学校德育/评比类校内活动：属校园日常，对全市工作决策参考价值有限
     if any(w in t for w in ["小学", "中学", "学校", "幼儿园", "实验学校"]) and \
        any(k in t for k in ["阳光少年", "树标杆", "德育", "班会", "入队", "红领巾", "文艺汇演", "朗诵比赛", "书画展"]):
@@ -285,6 +288,22 @@ def low_value_reason(title, section):
         if not any(k in t for k in ["石狮", "泉州湾"]) and not any(k in t for k in ["印发", "规划", "意见", "方案"]):
             return "外地窄域生态统计"
     return ""
+
+
+def quality_filter(data):
+    """最终质量守门：不论新抓、缓存兜底还是档案合并来的条目，一律再过一遍低价值剔除。
+    2026-12-25 病根：派出所稿被 collect 排除后，又因"档案保护合并"从昨日 archive 合并回页面。"""
+    removed = []
+    for sec, items in list(data.items()):
+        kept = []
+        for it in items:
+            why = low_value_reason(it.get("title", ""), sec)
+            if why:
+                removed.append((it.get("title", "")[:32], why))
+            else:
+                kept.append(it)
+        data[sec] = kept
+    return removed
 
 def score_title(title, section):
     s = 0
@@ -1578,6 +1597,8 @@ def main(mode="full"):
     if sum(len(v) for v in data.values()) == 0:
         print("错误：所有来源均无数据，保留原页面。", file=sys.stderr)
         sys.exit(1)
+    for _t, _w in quality_filter(data):
+        print(f"  ✂ 剔除低价值/缓存旧稿: {_t} [{_w}]", flush=True)
     json.dump(data, open(CACHE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     # ★ 双锚点：数据日(徽标/归档,诚实) 与 运行日(时效基准,可信) 分离
     anchor, anchor_src = resolve_context(data)          # 数据日：真实抓到的最新新闻日期
@@ -1605,6 +1626,8 @@ def main(mode="full"):
         # 增量模式：叠加当天新稿；全量模式但数据日滞后(清晨没抓到当日稿，用的是昨日缓存)：
         # 与已有档案合并保留，避免清晨低质抓取覆盖掉昨天白天已积累的当日稿（2026-12-21 根治）
         data = merge_data(archive[today], data)
+        for _t, _w in quality_filter(data):
+            print(f"  ✂ 合并后剔除低价值/档案旧稿: {_t} [{_w}]", flush=True)
     archive[today] = data  # 全量覆盖 / 增量合并后的当天完整数据
     json.dump(archive, open(ARCHIVE, "w", encoding="utf-8"), ensure_ascii=False)
     html = render(data, archive, failed_secs=failed_secs, stale_days=fresh,
