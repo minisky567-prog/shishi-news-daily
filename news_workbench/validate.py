@@ -247,6 +247,50 @@ def selftest_notes():
     results.append(("活动稿不标重点关注", U.is_key_item(act, "", "fujian") is False, ""))
     ok_score = U.score_title("石狮深化双向开放 拓展跨境电商", "shishi") > U.score_title("石狮举办商会联谊活动", "shishi")
     results.append(("政策锚点提升选稿得分", ok_score, ""))
+
+    # 2026-12-25 选稿质量回归：低参考价值题材必须被硬过滤，真政策/真经济数据必须保留
+    lv_cases = [
+        ("“十四五”期间洞庭湖越冬候鸟数量增长19.82%", "national"),
+        ("泉州东海派出所反诈追赃护民生为群众挽损12.78万元", "quanzhou"),
+        ("青年返乡入乡 | 雕艺遇AI，好戏开场！山霞镇返乡入乡青年首期培训招募啦", "quanzhou"),
+        ("石狮某派出所民警深夜找回走失宠物犬", "shishi"),
+    ]
+    for t, sec in lv_cases:
+        r = U.low_value_reason(t, sec)
+        results.append((f"剔除低价值[{t[:14]}]", bool(r), "" if r else "未被过滤"))
+        results.append((f"低价值分不过门槛[{t[:12]}]", U.score_title(t, sec) < U.CFG["limits"]["min_score"].get(sec, 0), f"score={U.score_title(t, sec)}"))
+    # 候鸟不再误判为经济数据主题
+    eco_t = "“十四五”期间洞庭湖越冬候鸟数量增长19.82%"
+    t_obj = U.classify_topic(eco_t, "监测成果显示种群稳步增长，增幅19.82%。珍稀候鸟的回归。")
+    tid_eco = t_obj[0] if t_obj else "general"
+    results.append(("候鸟不判经济数据主题", tid_eco != "economy_data", f"判为{tid_eco}"))
+    # 特朗普"决定是否"不再骗过政策加分
+    trump = "特朗普称将在几周内决定是否对古巴采取军事行动"
+    results.append(("含'决定'的非政策稿不加政策分", U.score_title(trump, "national") < 100, f"score={U.score_title(trump, 'national')}"))
+    # 正向：真宏观数据与真政策文件仍高分且不被过滤
+    good_econ = "海关总署：前11个月我国外贸进出口总值同比增长"
+    ok1 = (not U.low_value_reason(good_econ, "national")) and U.score_title(good_econ, "national") >= 100
+    results.append(("真外贸数据保留并达门槛", ok1, f"score={U.score_title(good_econ, 'national')}"))
+    good_pol = "中共中央办公厅 国务院办公厅印发《关于推进基本公共服务均等化的意见》"
+    ok2 = (not U.low_value_reason(good_pol, "national")) and U.score_title(good_pol, "national") >= 150
+    results.append(("真政策文件高分保留", ok2, f"score={U.score_title(good_pol, 'national')}"))
+    # "万亿倍"修辞不得触发经济数据加分
+    tril = "在场丨这束光，比太阳亮万亿倍"
+    results.append(("万亿倍修辞不加经济数据分", not U.is_econ_data(tril) and U.score_title(tril, "national") < 50, f"score={U.score_title(tril, 'national')}"))
+    # "就业友好城市"不得因"友好城市"误判外事
+    jy = "泉州入选“就业友好城市”"
+    jt = U.classify_topic(jy, "")
+    results.append(("就业友好城市判民生非外事", jt is not None and jt[0] == "livelihood", f"判为{jt[0] if jt else 'general'}"))
+    # 社会救助小警情（蛇出没）应剔除
+    results.append(("蛇出没警情剔除", bool(U.low_value_reason("加油站惊现剧毒竹叶青 石狮消防成功处置", "shishi")), ""))
+    # 2026-12-25 二次验证补充：民营经济不得套枫桥经验、省级出口判外贸、校园评比剔除、生态项目不套5510
+    _, rows_be, tid_be = U.classify_note("进一步优化民营经济发展环境多部门作出部署", "多部门作出部署优化营商环境", "national")
+    results.append(("民营经济判biz_env不套枫桥", tid_be == "biz_env" and "枫桥经验" not in "".join(v for _, v in rows_be), f"判为{tid_be}"))
+    _, _, tid_ex = U.classify_note("今年前11个月福建省化妆品及洗护用品出口25.9亿元", "", "fujian")
+    results.append(("省级出口数据判外贸", tid_ex == "trade_open", f"判为{tid_ex}"))
+    results.append(("校园德育评比剔除", bool(U.low_value_reason("量化评比树标杆泉州开发区实验学校创新实践育“阳光少年”", "quanzhou")), ""))
+    _, _, tid_ep = U.classify_note("石狮新一轮栗喉蜂虎保护项目启动", "", "shishi")
+    results.append(("生态保护项目不套5510", tid_ep == "ecology", f"判为{tid_ep}"))
     return results
 
 
