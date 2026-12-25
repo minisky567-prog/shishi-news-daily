@@ -291,6 +291,7 @@ def selftest_notes():
     results.append(("校园德育评比剔除", bool(U.low_value_reason("量化评比树标杆泉州开发区实验学校创新实践育“阳光少年”", "quanzhou")), ""))
     _, _, tid_ep = U.classify_note("石狮新一轮栗喉蜂虎保护项目启动", "", "shishi")
     results.append(("生态保护项目不套5510", tid_ep == "ecology", f"判为{tid_ep}"))
+    results.append(("万亿倍栏目包装稿剔除", bool(U.low_value_reason("在场丨这束光，比太阳亮万亿倍", "national")), ""))
     demo = {"quanzhou": [{"title": "泉州东海派出所反诈追赃护民生为群众挽损12.78万元"}, {"title": "泉州入选“就业友好城市”"}],
             "fujian": [{"title": "公示中！福建这一集体拟获省政府记功奖励，共298人"}]}
     U.quality_filter(demo)
