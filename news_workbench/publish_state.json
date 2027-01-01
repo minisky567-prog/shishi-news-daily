@@ -1,8 +1,8 @@
 {
-  "published_at": "2027-01-01 17:13:00",
+  "published_at": "2027-01-01 19:04:00",
   "data_date": "2026-12-31",
   "run_date": "2027-01-01",
-  "run_time": "2027-01-01 17:13",
+  "run_time": "2027-01-01 19:04",
   "anchor_src": "news_data",
   "mode": "merge",
   "freshness_days": 1,
@@ -14,6 +14,6 @@
   },
   "total": 29,
   "archive_days": 20,
-  "md5": "a100e295f68296496dec7490bea032a7",
+  "md5": "4e61f3b05081cfe09abbe63f0e6c231d",
   "gate": "passed"
 }
